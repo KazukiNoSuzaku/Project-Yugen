@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { get, worldBounds } from './data/graph';
+import { get, overviewBounds } from './data/graph';
 import { camera, invalidate, viewport, zoomAt } from './engine/camera';
 import { closePanel, focus, overview, step } from './engine/navigate';
 import { useStore } from './store';
@@ -8,6 +8,7 @@ import { DetailPanel } from './components/DetailPanel';
 import { HUD } from './components/HUD';
 import { IndexView } from './components/IndexView';
 import { Search } from './components/Search';
+import { Carousel } from './components/Carousel';
 import { TimelineView } from './components/TimelineView';
 
 export default function App() {
@@ -15,10 +16,10 @@ export default function App() {
 
   // intro: start far out, glide into the overview, then honour a deep link
   useEffect(() => {
-    const z = Math.min(viewport.w / worldBounds.w, viewport.h / worldBounds.h);
-    camera.x = worldBounds.cx;
-    camera.y = worldBounds.cy;
-    camera.z = z * 0.35;
+    const z = Math.min(viewport.w / overviewBounds.w, viewport.h / overviewBounds.h);
+    camera.x = overviewBounds.cx;
+    camera.y = overviewBounds.cy;
+    camera.z = z * 0.45;
     invalidate();
     const id = location.hash.replace(/^#\/?/, '');
     const t = setTimeout(() => (id && get(id) ? focus(id) : overview()), 250);
@@ -42,7 +43,7 @@ export default function App() {
         st.setSearch(!st.searchOpen);
         return;
       }
-      if (typing || st.searchOpen) return;
+      if (typing || st.searchOpen || st.zoomId) return;
       if (e.key === '/') {
         e.preventDefault();
         st.setSearch(true);
@@ -69,6 +70,7 @@ export default function App() {
         case 'ArrowDown': e.preventDefault(); return step('down');
         case 'ArrowUp': e.preventDefault(); return step('up');
         case 'Enter': return st.selected && get(st.selected)?.children[0] && step('down');
+        case ' ': e.preventDefault(); return st.selected && st.setZoom(st.selected);
         case '0': case 'h': return overview();
         case '+': case '=': return zoomAt(cx, cy, 1.6);
         case '-': case '_': return zoomAt(cx, cy, 1 / 1.6);
@@ -85,6 +87,7 @@ export default function App() {
       <DetailPanel />
       {view === 'index' && <IndexView />}
       {view === 'timeline' && <TimelineView />}
+      <Carousel />
       <Search />
     </>
   );

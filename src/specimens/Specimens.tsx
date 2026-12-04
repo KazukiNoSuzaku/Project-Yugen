@@ -1003,17 +1003,19 @@ export function hasSpecimen(id: string) {
   return !!S[id] || !!get(id)?.face;
 }
 
-/** Renders a node's specimen at a target pixel width (native 480×300). */
-export function Specimen({ id, width }: { id: string; width: number }) {
+/** Renders a node's specimen (native 480×300). With `height`, it cover-fits the box. */
+export function Specimen({ id, width, height }: { id: string; width: number; height?: number }) {
   const n = get(id);
   if (!n) return null;
   const render = S[id];
   const body = render ? render() : n.face ? <TypeSpecimen n={n} /> : null;
   if (!body) return null;
-  const k = width / SP_W;
+  const H = height ?? (width * SP_H) / SP_W;
+  const k = Math.max(width / SP_W, H / SP_H);
+  const ox = (width - SP_W * k) / 2, oy = (H - SP_H * k) / 2;
   return (
-    <div className="sp-fit" style={{ width, height: SP_H * k }}>
-      <div style={{ width: SP_W, height: SP_H, transform: `scale(${k})`, transformOrigin: '0 0' }}>{body}</div>
+    <div className="sp-fit" style={{ width, height: H }}>
+      <div style={{ width: SP_W, height: SP_H, transform: `translate(${ox}px, ${oy}px) scale(${k})`, transformOrigin: '0 0' }}>{body}</div>
     </div>
   );
 }

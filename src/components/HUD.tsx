@@ -68,7 +68,7 @@ export function HUD() {
 
       {view === 'canvas' && (
         <>
-          <nav className="legend" data-ui>
+          <nav className={`legend${panelOpen ? ' mini' : ''}`} data-ui>
             {pillars.map((p) => (
               <button key={p.id} onClick={() => focus(p.id)} style={{ ['--c' as string]: PILLAR_META[p.id].color }} className={sel && get(sel)?.pillar === p.id ? 'on' : ''}>
                 <b>{PILLAR_META[p.id].numeral}</b>

@@ -92,6 +92,13 @@ export function bounds(ns: TaxNode[]) {
 }
 
 export const worldBounds = bounds(list);
+/** Frame for the overview: title + the seven formations. */
+export const overviewBounds = (() => {
+  // leave room for the captions that hang below each formation
+  const b = bounds([nodes.get(ROOT)!, ...pillars]);
+  const y1 = b.y1 + 2200;
+  return { ...b, y1, cy: (b.y0 + y1) / 2, h: y1 - b.y0 };
+})();
 
 /** Pillar nebula descriptors for the background shader. */
 export const nebulae = pillars.map((p) => {
@@ -99,7 +106,7 @@ export const nebulae = pillars.map((p) => {
   const cx = ds.reduce((s, n) => s + n.x, 0) / ds.length;
   const cy = ds.reduce((s, n) => s + n.y, 0) / ds.length;
   const spread = Math.sqrt(ds.reduce((s, n) => s + (n.x - cx) ** 2 + (n.y - cy) ** 2, 0) / ds.length);
-  return { id: p.id, x: cx, y: cy, r: spread * 1.25, color: PILLAR_META[p.id].soft };
+  return { id: p.id, x: (cx + p.x) / 2, y: (cy + p.y) / 2, r: Math.max(spread * 1.4, 4500), color: PILLAR_META[p.id].soft };
 });
 
 /** Relations, both directions. */

@@ -55,7 +55,7 @@ void main(){
     wsum += g;
   }
   vec3 tint = acc / max(wsum, 1e-4);
-  col = mix(col, tint, clamp(wsum, 0., 1.) * (.28 + .5 * warp * warp));
+  col = mix(col, tint, clamp(wsum, 0., 1.) * (.16 + .42 * warp * warp));
 
   vec2 fd = (w - uFocus.xy) / uFocus.w;
   col = mix(col, uFocusCol, exp(-dot(fd, fd) * 2.2) * .38 * uFocus.z);
@@ -65,7 +65,7 @@ void main(){
   float s = pow(4., k);
   float t = k - L;
   float dd = .5 * dots(w, s) + .3 * smoothstep(.35, 1., t) * dots(w, s / 4.);
-  col = mix(col, vec3(.36, .32, .27), dd * .45);
+  col = mix(col, vec3(.36, .32, .27), dd * .22);
 
   float fib = noise(css * vec2(.9, .08)) * .5 + noise(css * .35) * .5;
   col -= (fib - .5) * .018;

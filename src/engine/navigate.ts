@@ -1,6 +1,7 @@
-import { bounds, descendants, get, ROOT, worldBounds } from '../data/graph';
+import { bounds, descendants, get, overviewBounds, ROOT } from '../data/graph';
 import { useStore } from '../store';
 import { camera, fitBox, flyTo, invalidate, viewport } from './camera';
+import { isCard } from './layout';
 
 export const PANEL_W = 468;
 
@@ -28,18 +29,20 @@ export function focus(id: string, opts: { instant?: boolean } = {}) {
   if (st.view !== 'canvas') st.setView('canvas');
   setInset(panelFits() ? PANEL_W : 0);
   writeHash(id);
-  if (n.depth === 1) {
-    fitBox(bounds(descendants(id)), 0.04, 1, opts.instant);
-  } else if (n.children.length) {
-    // centre on the children's cards, at a zoom where cards are legible
-    const kids = n.depth === 2 ? descendants(id).filter((d) => d.id !== id) : descendants(id);
-    const b = bounds(kids);
-    const W = viewport.w - viewport.insetRight, H = viewport.h;
-    const fit = Math.min(W / (b.w * 1.15), H / (b.h * 1.15));
-    const z = Math.min(1.15, Math.max(n.depth === 2 ? 0.4 : 0.5, fit));
+  const W = viewport.w - viewport.insetRight, H = viewport.h;
+  const go = (b: ReturnType<typeof bounds>, minZ: number, maxZ: number, pad = 1.18) => {
+    const z = Math.min(maxZ, Math.max(minZ, Math.min(W / (b.w * pad), H / (b.h * pad))));
     flyTo(b.cx, b.cy, z, opts.instant ? { duration: 1 } : {});
+  };
+  if (n.depth === 1) {
+    // the formation dissolves into its gallery
+    go(bounds(descendants(id).filter((d) => d.id !== id)), 0.075, 0.5, 1.08);
+  } else if (!isCard(n)) {
+    go(bounds(descendants(id).filter((d) => d.id !== id)), 0.2, 1, 1.2);
+  } else if (n.children.length) {
+    go(bounds(descendants(id)), 0.6, 1.5, 1.3);
   } else {
-    flyTo(n.x, n.y, 1.3, opts.instant ? { duration: 1 } : {});
+    flyTo(n.x, n.y, Math.min(2.4, 380 / n.w), opts.instant ? { duration: 1 } : {});
   }
 }
 
@@ -47,7 +50,7 @@ export function overview(instant = false) {
   useStore.getState().select(null);
   setInset(0);
   writeHash(null);
-  fitBox(worldBounds, 0.01, 1, instant);
+  fitBox(overviewBounds, 0.04, 1, instant);
 }
 
 export function closePanel() {

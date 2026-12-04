@@ -18,44 +18,12 @@ function useCopy() {
   return { copied, copy };
 }
 
-/** Full-screen view of one node's specimen. */
-function Lightbox({ id, onClose }: { id: string; onClose: () => void }) {
-  const n = get(id)!;
-  const [w, setW] = useState(() => Math.min(1120, window.innerWidth * 0.86, ((window.innerHeight - 200) * 480) / 300));
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), onClose());
-    const r = () => setW(Math.min(1120, window.innerWidth * 0.86, ((window.innerHeight - 200) * 480) / 300));
-    window.addEventListener('keydown', k, true);
-    window.addEventListener('resize', r);
-    return () => {
-      window.removeEventListener('keydown', k, true);
-      window.removeEventListener('resize', r);
-    };
-  }, [onClose]);
-  const media = MEDIA[id] ?? [];
-  return (
-    <div className="lightbox" data-ui onPointerDown={(e) => e.target === e.currentTarget && onClose()} style={{ ['--c' as string]: colorOf(id), ['--s' as string]: softOf(id) }}>
-      <div className="lb-head">
-        <div>
-          <div className="lb-kicker">{tierLabel(n)}{n.era ? ` · ${formatEra(n)}` : ''}</div>
-          <div className="lb-title">{n.name}</div>
-        </div>
-        <button onClick={onClose}>Close <kbd>esc</kbd></button>
-      </div>
-      <div className="lb-stage" style={{ width: w }}>
-        {media.length ? <img src={media[0]} alt="" /> : <Specimen id={id} width={w} />}
-      </div>
-      {n.summary && <p className="lb-sum">{n.summary}</p>}
-    </div>
-  );
-}
-
 export function DetailPanel() {
   const sel = useStore((s) => s.selected);
   const view = useStore((s) => s.view);
   const [shown, setShown] = useState(sel);
   const [tab, setTab] = useState<Tab>('about');
-  const [zoomed, setZoomed] = useState<string | null>(null);
+  const setZoomed = useStore((s) => s.setZoom);
   const scroller = useRef<HTMLDivElement>(null);
   const { copied, copy } = useCopy();
   useEffect(() => {
@@ -264,7 +232,6 @@ export function DetailPanel() {
             ))}
         </div>
       </aside>
-      {zoomed && <Lightbox id={zoomed} onClose={() => setZoomed(null)} />}
     </>
   );
 }
