@@ -51,6 +51,9 @@ export function TimelineView() {
       </div>
       <div className="tl-scroll">
         <div className="tl" style={{ width: WIDTH + 200 }}>
+          <div className="tl-grid">
+            {TICKS.map((t) => <i key={t} style={{ left: X(t) + 180 }} />)}
+          </div>
           <div className="tl-axis">
             {TICKS.map((t) => (
               <div key={t} className="tl-tick" style={{ left: X(t) + 180 }}>

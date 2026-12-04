@@ -36,7 +36,7 @@ export function HUD() {
 
   return (
     <>
-      <header className="hud-top" data-ui style={{ paddingRight: inset }}>
+      <header className={`hud-top${view !== 'canvas' ? ' solid' : ''}`} data-ui style={{ paddingRight: inset }}>
         <button className="brand" onClick={() => overview()}>
           <span className="brand-mark">
             <i /><i /><i /><i />
