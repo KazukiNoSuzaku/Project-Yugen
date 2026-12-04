@@ -15,7 +15,7 @@ const smooth = (a: number, b: number, x: number) => {
 /** Semantic zoom: opacity per depth from on-screen font size. */
 export function tierOpacity(depth: number, z: number) {
   const px = FONT[Math.min(depth, 5)] * z;
-  const fadeIn = depth === 0 ? 1 : smooth(4.5, 8.5, px);
+  const fadeIn = depth === 0 ? 1 : depth === 2 ? smooth(10, 15, px) : smooth(5, 9, px);
   const fadeOut = depth === 0 ? 1 - smooth(260, 640, px) : depth === 1 ? 1 - smooth(240, 560, px) : depth === 2 ? 1 - smooth(420, 900, px) : 1;
   return fadeIn * fadeOut;
 }
@@ -111,7 +111,8 @@ export function Canvas() {
         const p = nodes.get(n.parent)!;
         const o = Math.min(ops[Math.min(n.depth, 5)], 1);
         const isHot = hot.has(n.id);
-        const dust = n.depth >= 3 ? 1 - o : 0;
+        const po = ops[Math.min(n.depth - 1, 5)];
+        const dust = n.depth >= 3 && po > 0.6 ? (1 - o) * po : 0;
         if (o < 0.01 && !isHot && dust <= 0) continue;
         const pts = curve(p.x, p.y, n.x, n.y, p.angle, n.angle, p.id === ROOT);
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -125,7 +126,7 @@ export function Canvas() {
           continue;
         }
         ctx.strokeStyle = colorOf(n.id);
-        ctx.globalAlpha = 0.2 * o + 0.13 * dust;
+        ctx.globalAlpha = 0.32 * o + 0.18 * dust;
         ctx.lineWidth = n.depth <= 2 ? 1.4 : 1;
         ctx.beginPath();
         ctx.moveTo(pts[0], pts[1]);
@@ -135,11 +136,12 @@ export function Canvas() {
       // constellation dots for cards below legibility
       for (const n of list) {
         if (n.depth < 3) continue;
-        const dust = 1 - ops[Math.min(n.depth, 5)];
+        const pOp = ops[Math.min(n.depth - 1, 5)];
+        const dust = pOp > 0.6 ? (1 - ops[Math.min(n.depth, 5)]) * pOp : 0;
         if (dust < 0.02) continue;
         const px = sx(n.x), py = sy(n.y);
         if (px < -4 || py < -4 || px > W + 4 || py > H + 4) continue;
-        ctx.globalAlpha = dust * (n.depth === 3 ? 0.95 : 0.7);
+        ctx.globalAlpha = dust * (n.depth === 3 ? 0.85 : 0.6);
         ctx.fillStyle = colorOf(n.id);
         ctx.beginPath();
         ctx.arc(px, py, n.depth === 3 ? 2 : 1.4, 0, Math.PI * 2);
@@ -147,10 +149,10 @@ export function Canvas() {
       }
       for (const [pts, col] of hotPaths) {
         ctx.strokeStyle = col;
-        ctx.globalAlpha = 0.95;
+        ctx.globalAlpha = 0.9;
         ctx.lineWidth = 2;
         ctx.shadowColor = col;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 6;
         ctx.beginPath();
         ctx.moveTo(pts[0], pts[1]);
         ctx.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]);
@@ -175,15 +177,15 @@ export function Canvas() {
           const dx = bx - ax, dy = by - ay;
           const bend = 0.22;
           const qx = mx - dy * bend, qy = my + dx * bend;
-          ctx.globalAlpha = 0.85;
-          ctx.strokeStyle = '#f4efe6';
+          ctx.globalAlpha = 0.55;
+          ctx.strokeStyle = '#2b2620';
           ctx.beginPath();
           ctx.moveTo(ax, ay);
           ctx.quadraticCurveTo(qx, qy, bx, by);
           ctx.stroke();
           const lx = 0.25 * ax + 0.5 * qx + 0.25 * bx, ly = 0.25 * ay + 0.5 * qy + 0.25 * by;
           ctx.globalAlpha = 0.9;
-          ctx.fillStyle = '#f4efe6';
+          ctx.fillStyle = '#2b2620';
           ctx.fillText(t.name.toUpperCase(), lx + 6, ly - 4);
         }
         ctx.setLineDash([]);

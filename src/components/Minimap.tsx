@@ -38,11 +38,11 @@ export function Minimap() {
       ctx.scale(dpr, dpr);
       const a = screenToWorld(0, 0), c = screenToWorld(viewport.w - viewport.insetRight, viewport.h);
       const x0 = mx(a.x), y0 = my(a.y), x1 = mx(c.x), y1 = my(c.y);
-      ctx.strokeStyle = '#f4efe6';
+      ctx.strokeStyle = '#2b2620';
       ctx.lineWidth = 1;
       ctx.globalAlpha = 0.9;
       ctx.strokeRect(x0, y0, Math.max(3, x1 - x0), Math.max(3, y1 - y0));
-      ctx.fillStyle = 'rgba(244,239,230,.06)';
+      ctx.fillStyle = 'rgba(43,38,32,.06)';
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       ctx.globalAlpha = 1;
     };

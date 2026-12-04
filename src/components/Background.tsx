@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { colorOf, get, nebulae } from '../data/graph';
+import { get, nebulae, softOf } from '../data/graph';
 import { camera, viewport } from '../engine/camera';
 import { useStore } from '../store';
 
@@ -41,34 +41,39 @@ float dots(vec2 w, float s){
 void main(){
   vec2 css = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) * uScale;
   vec2 w = uCam.xy + (css - uCenter) / uCam.z;
-  vec3 col = vec3(.026, .026, .034);
+  vec3 paper = vec3(.957, .933, .890);
+  vec3 col = paper;
 
   vec2 q = w * .00016;
-  float warp = fbm(q + vec2(fbm(q * 1.7 + uTime * .018), fbm(q * 1.3 - uTime * .013)) * 1.8);
-  vec3 neb = vec3(0.);
+  float warp = fbm(q + vec2(fbm(q * 1.7 + uTime * .015), fbm(q * 1.3 - uTime * .011)) * 1.8);
+  vec3 acc = vec3(0.);
+  float wsum = 0.;
   for (int i = 0; i < 7; i++){
     vec2 d = (w - uNeb[i].xy) / uNeb[i].z;
-    neb += uCol[i] * exp(-dot(d, d) * 1.3);
+    float g = exp(-dot(d, d) * 1.2);
+    acc += uCol[i] * g;
+    wsum += g;
   }
-  col += neb * (.07 + .5 * warp * warp * warp);
-
-  float r0 = length(w) / 7000.;
-  col += vec3(1., .94, .86) * exp(-r0 * r0 * 2.5) * .05;
+  vec3 tint = acc / max(wsum, 1e-4);
+  col = mix(col, tint, clamp(wsum, 0., 1.) * (.28 + .5 * warp * warp));
 
   vec2 fd = (w - uFocus.xy) / uFocus.w;
-  col += uFocusCol * exp(-dot(fd, fd) * 2.2) * .2 * uFocus.z;
+  col = mix(col, uFocusCol, exp(-dot(fd, fd) * 2.2) * .38 * uFocus.z);
 
   float L = log(26. / uCam.z) / log(4.);
   float k = ceil(L);
   float s = pow(4., k);
   float t = k - L;
-  col += vec3(.9, .88, .84) * (.075 * dots(w, s) + .05 * smoothstep(.35, 1., t) * dots(w, s / 4.));
+  float dd = .5 * dots(w, s) + .3 * smoothstep(.35, 1., t) * dots(w, s / 4.);
+  col = mix(col, vec3(.36, .32, .27), dd * .45);
 
+  float fib = noise(css * vec2(.9, .08)) * .5 + noise(css * .35) * .5;
+  col -= (fib - .5) * .018;
   vec2 uv = css / uView - .5;
-  col *= 1. - dot(uv, uv) * .7;
-  col += (hash(css + fract(uTime) * 61.) - .5) * .018;
+  col *= 1. - dot(uv, uv) * .16;
+  col += (hash(css + fract(uTime) * 61.) - .5) * .02;
 
-  float Q = 36.;
+  float Q = 64.;
   col = floor(col * Q + bayer8(gl_FragCoord.xy)) / Q;
   gl_FragColor = vec4(col, 1.);
 }`;
@@ -107,7 +112,7 @@ export function Background() {
     gl.uniform4fv(u.neb, nebulae.flatMap((n) => [n.x, n.y, n.r, 0]));
     gl.uniform3fv(u.col, nebulae.flatMap((n) => hex(n.color)));
 
-    const focus = { x: 0, y: 0, s: 0, r: 2000, col: [1, 1, 1] };
+    const focus = { x: 0, y: 0, s: 0, r: 2000, col: [0.9, 0.85, 0.78] };
     let raf = 0;
     const t0 = performance.now();
     const frame = () => {
@@ -127,7 +132,7 @@ export function Background() {
         focus.x += (n.x - focus.x) * 0.08;
         focus.y += (n.y - focus.y) * 0.08;
         focus.r += (Math.max(n.w, n.h) * 2.2 - focus.r) * 0.08;
-        focus.col = hex(colorOf(n.id));
+        focus.col = hex(softOf(n.id));
       }
       focus.s += ((n ? 1 : 0) - focus.s) * 0.06;
       gl.uniform2f(u.res, W, H);

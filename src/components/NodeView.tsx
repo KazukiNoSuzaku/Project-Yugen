@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import { colorOf, descendants, formatEra, list, PILLAR_META, pillars, tierLabel } from '../data/graph';
+import { colorOf, descendants, formatEra, list, PILLAR_META, pillars, softOf, tierLabel } from '../data/graph';
 import { MEDIA } from '../data/media';
 import type { TaxNode } from '../data/types';
 import { CARD } from '../engine/layout';
@@ -25,7 +25,7 @@ export function Cover({ n }: { n: TaxNode }) {
       </div>
     );
   return (
-    <div className="cv" style={{ background: `radial-gradient(120% 90% at 20% 0%, ${c}40, transparent 60%), radial-gradient(80% 80% at 100% 100%, ${c}22, transparent 60%), #121218` }}>
+    <div className="cv" style={{ background: `radial-gradient(120% 90% at 20% 0%, ${softOf(n.id)}, transparent 70%), radial-gradient(80% 80% at 100% 100%, ${softOf(n.id)}99, transparent 60%), #f6f1e8` }}>
       <b style={{ color: c }}>{initial}</b>
     </div>
   );

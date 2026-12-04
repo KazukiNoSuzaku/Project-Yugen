@@ -32,7 +32,7 @@ export function focus(id: string, opts: { instant?: boolean } = {}) {
     fitBox(bounds(descendants(id)), 0.04, 1, opts.instant);
   } else if (n.children.length) {
     // centre on the children's cards, at a zoom where cards are legible
-    const kids = descendants(id).filter((d) => d.id !== id);
+    const kids = n.depth === 2 ? descendants(id).filter((d) => d.id !== id) : descendants(id);
     const b = bounds(kids);
     const W = viewport.w - viewport.insetRight, H = viewport.h;
     const fit = Math.min(W / (b.w * 1.15), H / (b.h * 1.15));

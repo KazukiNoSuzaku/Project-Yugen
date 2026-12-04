@@ -4,14 +4,14 @@ import { computeLayout, sizeNode } from '../engine/layout';
 
 export const ROOT = 'yugen';
 
-export const PILLAR_META: Record<string, { color: string; numeral: string }> = {
-  historical: { color: '#ff5a36', numeral: 'I' },
-  digital: { color: '#4d7cff', numeral: 'II' },
-  internet: { color: '#ff4fd8', numeral: 'III' },
-  techniques: { color: '#c6ff3d', numeral: 'IV' },
-  typography: { color: '#ffcf5a', numeral: 'V' },
-  layout: { color: '#3de0ff', numeral: 'VI' },
-  motion: { color: '#9b6bff', numeral: 'VII' },
+export const PILLAR_META: Record<string, { color: string; soft: string; numeral: string }> = {
+  historical: { color: '#a8644c', soft: '#e6b8a2', numeral: 'I' },
+  digital: { color: '#4f6a94', soft: '#b3c6e2', numeral: 'II' },
+  internet: { color: '#9a5a7c', soft: '#e2b6cc', numeral: 'III' },
+  techniques: { color: '#5f7a52', soft: '#bfd1b0', numeral: 'IV' },
+  typography: { color: '#9a7b3e', soft: '#e6cf9c', numeral: 'V' },
+  layout: { color: '#4b8580', soft: '#b0d4d0', numeral: 'VI' },
+  motion: { color: '#6f5ea0', soft: '#c9bce6', numeral: 'VII' },
 };
 
 export const nodes = new Map<string, TaxNode>();
@@ -43,8 +43,13 @@ export const pillars = nodes.get(ROOT)!.children.map((id) => nodes.get(id)!);
 
 export const colorOf = (id: string) => {
   const n = nodes.get(id);
-  if (!n || !n.pillar) return '#f4efe6';
-  return PILLAR_META[n.pillar]?.color ?? '#f4efe6';
+  if (!n || !n.pillar) return '#2b2620';
+  return PILLAR_META[n.pillar]?.color ?? '#2b2620';
+};
+export const softOf = (id: string) => {
+  const n = nodes.get(id);
+  if (!n || !n.pillar) return '#e9e0d0';
+  return PILLAR_META[n.pillar]?.soft ?? '#e9e0d0';
 };
 
 export const TIER_LABEL = ['Index', 'Pillar', 'Domain', 'Movement', 'Style', 'Variant'];
@@ -94,7 +99,7 @@ export const nebulae = pillars.map((p) => {
   const cx = ds.reduce((s, n) => s + n.x, 0) / ds.length;
   const cy = ds.reduce((s, n) => s + n.y, 0) / ds.length;
   const spread = Math.sqrt(ds.reduce((s, n) => s + (n.x - cx) ** 2 + (n.y - cy) ** 2, 0) / ds.length);
-  return { id: p.id, x: cx, y: cy, r: spread * 1.25, color: PILLAR_META[p.id].color };
+  return { id: p.id, x: cx, y: cy, r: spread * 1.25, color: PILLAR_META[p.id].soft };
 });
 
 /** Relations, both directions. */
