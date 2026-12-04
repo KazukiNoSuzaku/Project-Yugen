@@ -14,12 +14,12 @@ import { TimelineView } from './components/TimelineView';
 export default function App() {
   const view = useStore((s) => s.view);
 
-  // intro: start far out, glide into the overview, then honour a deep link
+  // intro: start close, settle back to the whole atlas, then honour a deep link
   useEffect(() => {
     const z = Math.min(viewport.w / overviewBounds.w, viewport.h / overviewBounds.h);
     camera.x = overviewBounds.cx;
     camera.y = overviewBounds.cy;
-    camera.z = z * 0.45;
+    camera.z = z * 1.7; // begin close, settle back to the whole atlas
     invalidate();
     const id = location.hash.replace(/^#\/?/, '');
     const t = setTimeout(() => (id && get(id) ? focus(id) : overview()), 250);

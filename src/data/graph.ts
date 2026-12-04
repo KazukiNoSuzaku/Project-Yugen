@@ -156,3 +156,11 @@ export const searchIndex = list.map((n) => ({
     .toLowerCase(),
   body: (n.summary ?? '').toLowerCase(),
 }));
+
+/** Region the camera may roam: everything, with a little breathing room. */
+export const roamBounds = (() => {
+  const m = 2500;
+  const x0 = Math.min(worldBounds.x0, overviewBounds.x0) - m, y0 = Math.min(worldBounds.y0, overviewBounds.y0) - m;
+  const x1 = Math.max(worldBounds.x1, overviewBounds.x1) + m, y1 = Math.max(worldBounds.y1, overviewBounds.y1) + m;
+  return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+})();

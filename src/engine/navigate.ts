@@ -1,9 +1,11 @@
-import { bounds, descendants, get, overviewBounds, ROOT } from '../data/graph';
+import { bounds, descendants, get, overviewBounds, roamBounds, ROOT } from '../data/graph';
 import { useStore } from '../store';
-import { camera, fitBox, flyTo, invalidate, viewport } from './camera';
+import { camera, fitBox, flyTo, invalidate, setLimits, viewport } from './camera';
 import { isCard } from './layout';
 
 export const PANEL_W = 468;
+export const OVERVIEW_PAD = 0.04;
+setLimits(overviewBounds, OVERVIEW_PAD, roamBounds);
 
 function setInset(px: number) {
   if (viewport.insetRight === px) return;
@@ -50,7 +52,7 @@ export function overview(instant = false) {
   useStore.getState().select(null);
   setInset(0);
   writeHash(null);
-  fitBox(overviewBounds, 0.04, 1, instant);
+  fitBox(overviewBounds, OVERVIEW_PAD, 1, instant);
 }
 
 export function closePanel() {

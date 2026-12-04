@@ -20,7 +20,39 @@ export const subscribe = (fn: Sub) => {
   return () => void subs.delete(fn);
 };
 export const invalidate = () => void (dirty = true);
-const clampZ = (z: number) => Math.min(MAX_Z, Math.max(MIN_Z, z));
+
+type Box = { x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; w: number; h: number };
+/** The camera may not zoom out past `fit` (everything in view) nor drift away from `pan`. */
+const limits: { fit: Box | null; pad: number; pan: Box | null } = { fit: null, pad: 0, pan: null };
+export function setLimits(fit: Box, pad: number, pan: Box) {
+  limits.fit = fit;
+  limits.pad = pad;
+  limits.pan = pan;
+  dirty = true;
+}
+/** Smallest zoom allowed right now: the zoom at which the whole atlas fits. */
+export function minZoom() {
+  const b = limits.fit;
+  if (!b) return MIN_Z;
+  const W = viewport.w - viewport.insetRight, H = viewport.h;
+  return Math.max(MIN_Z, Math.min(W / (b.w * (1 + limits.pad * 2)), H / (b.h * (1 + limits.pad * 2))));
+}
+const clampZ = (z: number) => Math.min(MAX_Z, Math.max(minZoom(), z));
+
+/** Keep the view over the atlas: the centre may move only as far as the edges allow. */
+function clampPan() {
+  const b = limits.pan;
+  if (!b) return;
+  const hw = (viewport.w - viewport.insetRight) / 2 / camera.z, hh = viewport.h / 2 / camera.z;
+  const fx = (lo: number, hi: number, c: number, v: number) => (lo > hi ? c : Math.min(hi, Math.max(lo, v)));
+  const x = fx(b.x0 + hw, b.x1 - hw, b.cx, camera.x), y = fx(b.y0 + hh, b.y1 - hh, b.cy, camera.y);
+  if (x !== camera.x || y !== camera.y) {
+    if (x !== camera.x) vel.x = 0;
+    if (y !== camera.y) vel.y = 0;
+    camera.x = x;
+    camera.y = y;
+  }
+}
 
 /** Center of the usable area (excludes a docked right panel). */
 const cx = () => (viewport.w - viewport.insetRight) / 2;
@@ -162,6 +194,10 @@ function frame(now: number) {
   }
   if (dirty) {
     dirty = false;
+    if (!fly) {
+      if (camera.z < minZoom()) camera.z = minZoom();
+      clampPan();
+    }
     subs.forEach((s) => s());
   }
   requestAnimationFrame(frame);

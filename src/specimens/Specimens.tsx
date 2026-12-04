@@ -4,13 +4,14 @@ import type { TaxNode } from '../data/types';
 import {
   bayer, dither, fbm, halftone, lum, paintIndexed, paintRamp, perlin, rgb, rng, sceneBuffer, warp, type Algo, type RGB,
 } from './raster';
+import { EXTRA } from './Extra';
 
 export const SP_W = 480;
 export const SP_H = 300;
 
 /* ───────────────────────── raster helper with cache */
 const cache = new Map<string, HTMLCanvasElement>();
-function Raster({ k, w, h, paint, style, smooth }: { k: string; w: number; h: number; paint: (c: CanvasRenderingContext2D, w: number, h: number) => void; style?: CSSProperties; smooth?: boolean }) {
+export function Raster({ k, w, h, paint, style, smooth }: { k: string; w: number; h: number; paint: (c: CanvasRenderingContext2D, w: number, h: number) => void; style?: CSSProperties; smooth?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let c = cache.get(k);
@@ -26,7 +27,7 @@ function Raster({ k, w, h, paint, style, smooth }: { k: string; w: number; h: nu
   return <canvas ref={ref} width={w} height={h} className={smooth ? 'sp-raster smooth' : 'sp-raster'} style={style} />;
 }
 
-const Tag = ({ children }: { children: ReactNode }) => <div className="sp-tag">{children}</div>;
+export const Tag = ({ children }: { children: ReactNode }) => <div className="sp-tag">{children}</div>;
 
 /* ───────────────────────── dithering */
 const PAL: Record<string, RGB[]> = {
@@ -895,43 +896,8 @@ const S: Record<string, () => ReactNode> = {
 };
 
 /* aliases and variants */
-const A = (id: string) => S[id];
 Object.assign(S, {
-  'basel-school': A('swiss-style'),
-  'zurich-school': A('swiss-style'),
-  'swiss-revival-web': A('swiss-style'),
-  'new-typography': A('bauhaus'),
-  agitprop: A('constructivism'),
-  'streamline-moderne': A('art-deco'),
-  'deco-travel-posters': A('art-deco'),
-  'zine-xerox': A('punk-diy'),
-  'ransom-note': A('punk-diy'),
-  'phosphor-green': A('terminal-crt'),
-  'amber-mono': () => <div className="sp-amber">{S['terminal-crt']()}</div>,
-  'crt-emulation': A('terminal-crt'),
-  scanlines: A('terminal-crt'),
-  'dev-aesthetic': A('terminal-crt'),
-  geocities: A('web-1'),
-  'marquee-blink': A('web-1'),
-  webcore: A('web-1'),
-  blobjects: A('y2k-futurism'),
-  'translucent-plastic': A('y2k-futurism'),
-  y3k: A('y2k-futurism'),
-  'linen-leather': A('skeuomorphism'),
-  'aero-glass': A('glassmorphism'),
-  'frosted-glass': A('glassmorphism'),
-  'spatial-ui': A('liquid-glass'),
-  'flat-two': A('flat-design'),
-  'material-you': A('material-design'),
-  'clay-soft-3d': A('claymorphism'),
-  'mesh-gradient': A('aurora-gradients'),
   'shader-heroes': () => <NoiseSp mode="warp" label="domain-warped fbm" />,
-  outrun: A('synthwave'),
-  mallsoft: A('vaporwave'),
-  'chromatic-aberration': A('rgb-split'),
-  datamosh: A('glitch-art'),
-  cybercore: A('cyberpunk'),
-  'atomic-age': A('memphis'),
   halftone: () => <Halftone />,
   'am-halftone': () => <Halftone cell={7} angle={(15 * Math.PI) / 180} label="AM · 15° screen" />,
   'fm-stochastic': () => <Dither algo="fs" pal="ink" res={1} label="FM · stochastic" />,
@@ -979,12 +945,10 @@ Object.assign(S, {
   'custom-cursor': () => <CustomCursor />,
   'cursor-trails': () => <CustomCursor />,
   'hover-states': () => <Magnetic />,
-  'column-grid': A('modular-grid'),
-  'grid-systems': A('modular-grid'),
-  'deconstructed-layout': A('broken-grid'),
-  'expressive-type': A('kinetic-type'),
-  'hero-type': A('kinetic-type'),
 });
+
+// bespoke demos for entries that used to borrow a parent's
+Object.assign(S, EXTRA);
 
 /** Identity of the demo a node renders (aliases share one). */
 export function specimenSig(id: string): unknown {

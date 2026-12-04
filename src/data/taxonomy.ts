@@ -626,7 +626,7 @@ n('fat-face', 'Fat Face', 'didone', { era: [1810, null], summary: 'Didone pushed
 n('slab', 'Slab Serif', 'serif', { era: [1815, null], aka: ['Mécane'], summary: 'Heavy rectangular serifs with little contrast — industrial and loud.', face: 'Roboto Slab' });
 n('egyptian', 'Egyptian', 'slab', { era: [1815, null], summary: 'Unbracketed, monoline slabs.', face: 'Arvo' });
 n('clarendon', 'Clarendon', 'slab', { era: [1845, null], summary: 'Bracketed slabs with ball terminals — warm and sturdy.', face: 'Zilla Slab' });
-n('typewriter-slab', 'Typewriter Slab', 'slab', { summary: 'Fixed-width slabs from the typewriter.', face: 'Courier Prime', links: [['related', 'typewriter-mono']] });
+n('typewriter-slab', 'Typewriter Slab', 'slab', { summary: 'Fixed-width slabs from the typewriter.', face: 'Courier Prime', sample: 'Memo', links: [['related', 'typewriter-mono']] });
 n('glyphic', 'Glyphic', 'serif', { aka: ['Incised'], summary: 'Chiselled forms from stone inscriptions — triangular, flared serifs.', face: 'Cinzel', sample: 'MONVMENTVM' });
 
 n('sans-serif', 'Sans Serif', 'type-classification', { summary: 'Letters without serifs — from 19th-century grotesques to contemporary neutrals.' });
@@ -651,7 +651,7 @@ n('schwabacher', 'Schwabacher', 'blackletter', { summary: 'Earthy, rounded Germa
 n('fraktur', 'Fraktur', 'blackletter', { summary: 'Broken, ornate German blackletter in use until the 1940s.', face: 'UnifrakturMaguntia' });
 
 n('monospace', 'Monospace', 'type-classification', { summary: 'Every glyph the same width.' });
-n('typewriter-mono', 'Typewriter', 'monospace', { summary: 'Mechanical, slightly irregular office type.', face: 'Courier Prime' });
+n('typewriter-mono', 'Typewriter', 'monospace', { summary: 'Mechanical, slightly irregular office type.', face: 'Courier Prime', sample: 'qwerty' });
 n('code-mono', 'Code', 'monospace', { summary: 'Designed for programming: distinct 0/O, 1/l/I, ligatures.', face: 'JetBrains Mono', sample: '=> != {}' });
 n('bitmap-mono', 'Terminal Bitmap', 'monospace', { summary: 'Pixel-grid monospace from terminals and DOS.', face: 'VT323', links: [['related', 'terminal-crt']] });
 
@@ -668,7 +668,7 @@ n('condensed-display', 'Ultra-Condensed', 'display', { summary: 'Tall, tightly p
 n('non-latin', 'Non-Latin Scripts', 'type-classification', { summary: 'Writing systems with their own typographic traditions.' });
 n('devanagari', 'Devanagari', 'non-latin', { summary: 'Abugida with the characteristic headline (shirorekha) joining letters.', face: 'Tiro Devanagari Hindi', sample: 'देवनागरी' });
 n('bengali', 'Bengali', 'non-latin', { summary: 'Eastern Brahmic script with a hanging headline and rounded forms.', face: 'Hind Siliguri', sample: 'বাংলা লিপি' });
-n('cjk', 'CJK', 'non-latin', { summary: 'Chinese, Japanese and Korean — thousands of glyphs on a square em.', face: 'Noto Serif JP', sample: '幽玄' });
+n('cjk', 'CJK', 'non-latin', { summary: 'Chinese, Japanese and Korean — thousands of glyphs on a square em.', face: 'Noto Sans JP', sample: '幽玄' });
 n('mincho', 'Mincho / Song', 'cjk', { summary: 'Serif-like CJK with triangular stroke ends.', face: 'Noto Serif JP', sample: '明朝体' });
 n('gothic-hei', 'Gothic / Hei', 'cjk', { summary: 'Sans-like monoline CJK.', face: 'Noto Sans JP', sample: 'ゴシック' });
 n('arabic', 'Arabic', 'non-latin', { summary: 'Cursive right-to-left script with a deep calligraphic tradition.', face: 'Amiri', sample: 'الخط العربي' });
