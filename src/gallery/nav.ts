@@ -1,8 +1,8 @@
 import { get, isCard, pillars } from '../data/graph';
 import { setFront } from './ring';
 import { useStore } from '../store';
-import { flyTo, jump } from './camera';
-import { START_Z, standpoint } from './space';
+import { cam, flyTo, jump } from './camera';
+import { END_Z, START_Z, standpoint } from './space';
 
 function writeHash(id: string | null) {
   const h = id ? `#/${id}` : '#/';
@@ -44,6 +44,47 @@ export function goTo(id: string, opts: { instant?: boolean } = {}) {
 export function closePage() {
   useStore.getState().setPage(null);
   writeHash(null);
+}
+
+export const atEnd = () => cam.z > END_Z - 120;
+
+let warping = false;
+export const isWarping = () => warping;
+
+/** Pushing on past the epilogue fills a bar; when it is full the loop closes. */
+let pull = 0;
+let pullT = 0;
+const setPull = (v: number) => {
+  pull = v;
+  document.querySelector<HTMLElement>('.g-end')?.style.setProperty('--pull', String(Math.min(1, v)));
+};
+export function pushOn(amount: number) {
+  if (warping) return;
+  clearTimeout(pullT);
+  setPull(pull + amount);
+  if (pull >= 1) {
+    setPull(0);
+    return circle();
+  }
+  pullT = window.setTimeout(() => setPull(0), 1500);
+}
+
+/** From the epilogue back to the carousel: a fade to black, then the opening push-in. */
+export function circle() {
+  if (warping) return;
+  warping = true;
+  const st = useStore.getState();
+  st.setPage(null);
+  st.setView('gallery');
+  writeHash(null);
+  const stage = document.querySelector('.g-stage');
+  stage?.classList.add('warp');
+  setTimeout(() => {
+    jump({ x: 0, y: 0, z: START_Z - 1600 });
+    setFront(0);
+    stage?.classList.remove('warp');
+    flyTo({ x: 0, y: 0, z: START_Z }, () => void (warping = false));
+  }, 700);
 }
 
 export function home() {

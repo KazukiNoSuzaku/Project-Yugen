@@ -68,7 +68,9 @@ for (const p of pillars) {
   }
   z += 900;
 }
-export const END_Z = z;
+/** The epilogue plane closes the corridor; the camera stops just short of it. */
+export const EPILOGUE_Z = z + 1400;
+export const END_Z = EPILOGUE_Z - 950;
 
 /** The chapter (pillar) and section (domain) a depth falls in. */
 export function locate(cz: number) {

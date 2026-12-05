@@ -1,18 +1,19 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { formatEra, get, PILLAR_META, tierLabel } from '../data/graph';
+import { formatEra, get, isCard, list, PILLAR_META, tierLabel } from '../data/graph';
 import { MEDIA } from '../data/media';
 import type { TaxNode } from '../data/types';
 import { Specimen, hasSpecimen } from '../specimens/Specimens';
 import { useStore } from '../store';
 import { cam, drift, look, subscribe, travel } from './camera';
-import { open } from './nav';
-import { items, locate, type Item } from './space';
+import { atEnd, circle, isWarping, open, pushOn } from './nav';
+import { EPILOGUE_Z, items, locate, type Item } from './space';
 import { Carousel, choose } from './Carousel';
 import { inPrologue, snap, spin, touch, turn } from './ring';
 
 const NEAR = -400, FAR = 7600;
 const zOf = new Map(items.map((it) => [it.id, it.z]));
-const titles = new Set([...items.filter((i) => i.kind !== 'card').map((i) => i.id)]);
+zOf.set('__end', EPILOGUE_Z);
+const titles = new Set(['__end', ...items.filter((i) => i.kind !== 'card').map((i) => i.id)]);
 const sm = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -181,7 +182,7 @@ export function Gallery() {
   // input
   useEffect(() => {
     const el = stage.current!;
-    let down: { x: number; y: number; id: string | null; ring: number | null; moved: boolean } | null = null;
+    let down: { x: number; y: number; id: string | null; ring: number | null; target: EventTarget | null; moved: boolean } | null = null;
     let touchY: number | null = null;
     let hov: string | null = null;
     let acc = 0, accAt = 0, stepAt = 0, spun = false;
@@ -195,6 +196,7 @@ export function Gallery() {
     const onWheel = (e: WheelEvent) => {
       if (!activeRef.current) return;
       e.preventDefault();
+      if (isWarping()) return;
       moved();
       const k = e.deltaMode === 1 ? 16 : 1;
       // in the prologue, scrolling turns the carousel one pillar at a time
@@ -211,12 +213,14 @@ export function Gallery() {
         }
         return;
       }
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.8) drift(e.deltaX * k * 1.2, 0);
-      else travel(e.deltaY * k * 2.6);
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.8) return drift(e.deltaX * k * 1.2, 0);
+      // at the end of the corridor, pushing on fills the loop and starts again
+      if (e.deltaY > 0 && atEnd()) return pushOn((e.deltaY * k) / 1600);
+      travel(e.deltaY * k * 2.6);
     };
     const onDown = (e: PointerEvent) => {
       if (!activeRef.current || e.button !== 0) return;
-      down = { x: e.clientX, y: e.clientY, id: idAt(e.target), ring: ringAt(e.target), moved: false };
+      down = { x: e.clientX, y: e.clientY, id: idAt(e.target), ring: ringAt(e.target), target: e.target, moved: false };
       if (e.pointerType === 'touch') touchY = e.clientY;
       el.setPointerCapture(e.pointerId);
     };
@@ -249,7 +253,14 @@ export function Gallery() {
     const onUp = () => {
       if (spun) snap();
       spun = false;
+      const act = down && !down.moved ? ((down.target as HTMLElement)?.closest?.('[data-act]') as HTMLElement | null)?.dataset.act : null;
       const ri = down && !down.moved ? down.ring : null;
+      if (act) {
+        down = null;
+        if (act === 'again') circle();
+        else useStore.getState().setView('index');
+        return;
+      }
       if (ri !== null) {
         moved();
         choose(ri);
@@ -281,6 +292,20 @@ export function Gallery() {
       <div className="g-view">
         <div className="g-world" ref={world}>
           <Carousel />
+          <div className="g-title g-end" ref={(el) => reg('__end', el)} style={{ transform: `translate3d(-50%, -50%, ${-EPILOGUE_Z}px)` }}>
+            <small>終 &nbsp;·&nbsp; Epilogue</small>
+            <h2>Fin.</h2>
+            <p>
+              Seven chapters, {list.filter(isCard).length} works — from the woodcut to the shader. Every look in here was once the future;
+              the next one is being made somewhere right now.
+            </p>
+            <div className="g-end-acts">
+              <button data-act="again">↺ &nbsp;Begin again</button>
+              <button data-act="index">Browse the index</button>
+            </div>
+            <div className="g-end-pull"><i /></div>
+            <span className="g-end-cue">Keep scrolling to circle back</span>
+          </div>
           {shown.map((it) => (it.kind === 'card' ? <Card key={it.id} it={it} reg={reg} /> : <Title key={it.id} it={it} reg={reg} />))}
         </div>
       </div>

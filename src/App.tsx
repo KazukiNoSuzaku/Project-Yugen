@@ -6,7 +6,7 @@ import { TimelineView } from './components/TimelineView';
 import { cam, flyTo, travel } from './gallery/camera';
 import { Chrome } from './gallery/Chrome';
 import { Gallery } from './gallery/Gallery';
-import { closePage, open } from './gallery/nav';
+import { atEnd, closePage, isWarping, open, pushOn } from './gallery/nav';
 import { Page } from './gallery/Page';
 import { items, START_Z, standpoint } from './gallery/space';
 import { useStore } from './store';
@@ -70,6 +70,12 @@ export default function App() {
         e.preventDefault();
         if (e.key === 'Enter') return choose(frontIndex());
         return turn(e.key === 'ArrowRight' ? 1 : -1);
+      }
+      if (isWarping()) return e.preventDefault();
+      if (atEnd() && ['ArrowDown', 'PageDown', ' '].includes(e.key)) {
+        e.preventDefault();
+        if (!e.repeat) pushOn(0.34); // three deliberate presses close the loop
+        return;
       }
       switch (e.key) {
         case 'ArrowDown': case 'PageDown': case ' ': e.preventDefault(); return travel(e.key === 'ArrowDown' ? 500 : 1400);

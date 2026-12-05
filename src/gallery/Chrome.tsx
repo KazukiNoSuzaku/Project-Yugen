@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { get, PILLAR_META, pillars } from '../data/graph';
 import { useStore, type View } from '../store';
 import { cam, subscribe } from './camera';
-import { goTo, home } from './nav';
+import { atEnd, circle, goTo, home } from './nav';
 import { chapterZ, END_Z, items, locate, START_Z } from './space';
 import { choose } from './Carousel';
 import { inPrologue, onFront } from './ring';
@@ -22,6 +22,7 @@ export function Chrome() {
   const setSearch = useStore((s) => s.setSearch);
   const [loc, setLoc] = useState<{ pillar: string | null; domain: string | null }>({ pillar: null, domain: null });
   const [pro, setPro] = useState(true);
+  const [end, setEnd] = useState(false);
   const [front, setFront] = useState(0);
   const fill = useRef<HTMLDivElement>(null);
   useEffect(() => onFront(setFront), []);
@@ -31,6 +32,7 @@ export function Chrome() {
     let key = '';
     return subscribe(() => {
       setPro(inPrologue());
+      setEnd(atEnd());
       const l = locate(cam.z);
       const k = `${l.pillar}|${l.domain}`;
       if (k !== key) {
@@ -83,7 +85,12 @@ export function Chrome() {
           </nav>
 
           <div className="ch-loc" data-ui>
-            {p ? (
+            {end ? (
+              <>
+                <small>終 — Epilogue</small>
+                <button onClick={circle}>Fin. Begin again ↺</button>
+              </>
+            ) : p ? (
               <>
                 <small style={{ color: PILLAR_META[p.id].soft }}>{PILLAR_META[p.id].numeral} — Chapter</small>
                 <button onClick={() => goTo(p.id)}>{p.name}</button>

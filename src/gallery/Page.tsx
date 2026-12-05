@@ -3,7 +3,7 @@ import { formatEra, get, isCard, PILLAR_META, pathTo, relationsOf, tierLabel } f
 import { MEDIA } from '../data/media';
 import { useStore } from '../store';
 import { Visual } from './Gallery';
-import { closePage, goTo, open } from './nav';
+import { circle, closePage, goTo, open } from './nav';
 import { items } from './space';
 
 const seq = items.filter((i) => i.kind === 'card').map((i) => i.id);
@@ -167,11 +167,17 @@ export function Page() {
         )}
       </div>
 
-      {next && (
+      {next ? (
         <button className="pg-next" onClick={() => open(next)}>
           <small>Next work</small>
           <span>{get(next)!.name}</span>
           <b>→</b>
+        </button>
+      ) : (
+        <button className="pg-next" onClick={circle}>
+          <small>That was the last work · Fin.</small>
+          <span>Begin again</span>
+          <b>↺</b>
         </button>
       )}
     </div>
