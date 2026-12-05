@@ -10,6 +10,8 @@ import { closePage, open } from './gallery/nav';
 import { Page } from './gallery/Page';
 import { items, START_Z, standpoint } from './gallery/space';
 import { useStore } from './store';
+import { choose } from './gallery/Carousel';
+import { frontIndex, inPrologue, turn } from './gallery/ring';
 
 const seq = items.filter((i) => i.kind === 'card');
 
@@ -64,6 +66,11 @@ export default function App() {
       }
       if (st.view !== 'gallery') return;
       st.markMoved();
+      if (inPrologue() && ['ArrowRight', 'ArrowLeft', 'Enter'].includes(e.key)) {
+        e.preventDefault();
+        if (e.key === 'Enter') return choose(frontIndex());
+        return turn(e.key === 'ArrowRight' ? 1 : -1);
+      }
       switch (e.key) {
         case 'ArrowDown': case 'PageDown': case ' ': e.preventDefault(); return travel(e.key === 'ArrowDown' ? 500 : 1400);
         case 'ArrowUp': case 'PageUp': e.preventDefault(); return travel(e.key === 'ArrowUp' ? -500 : -1400);

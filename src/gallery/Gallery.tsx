@@ -1,16 +1,18 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { formatEra, get, list, PILLAR_META, pillars, tierLabel } from '../data/graph';
+import { formatEra, get, PILLAR_META, tierLabel } from '../data/graph';
 import { MEDIA } from '../data/media';
 import type { TaxNode } from '../data/types';
 import { Specimen, hasSpecimen } from '../specimens/Specimens';
 import { useStore } from '../store';
 import { cam, drift, look, subscribe, travel } from './camera';
 import { open } from './nav';
-import { HERO_Z, items, locate, type Item } from './space';
+import { items, locate, type Item } from './space';
+import { Carousel, choose } from './Carousel';
+import { inPrologue, snap, spin, touch, turn } from './ring';
 
 const NEAR = -400, FAR = 7600;
 const zOf = new Map(items.map((it) => [it.id, it.z]));
-const titles = new Set(['__hero', ...items.filter((i) => i.kind !== 'card').map((i) => i.id)]);
+const titles = new Set([...items.filter((i) => i.kind !== 'card').map((i) => i.id)]);
 const sm = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -156,7 +158,7 @@ export function Gallery() {
         setWin([a, b]);
       }
       for (const [id, el] of els.current) {
-        const z = id === '__hero' ? HERO_Z : zOf.get(id) ?? 0;
+        const z = zOf.get(id) ?? 0;
         const d = z - cam.z;
         const o = Math.round((titles.has(id) ? fadeTitle(d) : fade(d)) * 100) / 100;
         const f = Math.round(fogOf(d) * 50) / 50;
@@ -179,9 +181,14 @@ export function Gallery() {
   // input
   useEffect(() => {
     const el = stage.current!;
-    let down: { x: number; y: number; id: string | null; moved: boolean } | null = null;
+    let down: { x: number; y: number; id: string | null; ring: number | null; moved: boolean } | null = null;
     let touchY: number | null = null;
     let hov: string | null = null;
+    let acc = 0, accAt = 0, stepAt = 0, spun = false;
+    const ringAt = (t: EventTarget | null) => {
+      const r = (t as HTMLElement)?.closest?.('[data-ring]') as HTMLElement | null;
+      return r ? Number(r.dataset.ring) : null;
+    };
     const moved = () => useStore.getState().markMoved();
     const idAt = (t: EventTarget | null) => ((t as HTMLElement)?.closest?.('[data-id]') as HTMLElement | null)?.dataset.id ?? null;
 
@@ -190,12 +197,26 @@ export function Gallery() {
       e.preventDefault();
       moved();
       const k = e.deltaMode === 1 ? 16 : 1;
+      // in the prologue, scrolling turns the carousel one pillar at a time
+      if (inPrologue()) {
+        const now = performance.now();
+        if (now - accAt > 220) acc = 0;
+        accAt = now;
+        touch();
+        acc += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * k;
+        if (Math.abs(acc) > 60 && now - stepAt > 420) {
+          turn(Math.sign(acc));
+          acc = 0;
+          stepAt = now;
+        }
+        return;
+      }
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.8) drift(e.deltaX * k * 1.2, 0);
       else travel(e.deltaY * k * 2.6);
     };
     const onDown = (e: PointerEvent) => {
       if (!activeRef.current || e.button !== 0) return;
-      down = { x: e.clientX, y: e.clientY, id: idAt(e.target), moved: false };
+      down = { x: e.clientX, y: e.clientY, id: idAt(e.target), ring: ringAt(e.target), moved: false };
       if (e.pointerType === 'touch') touchY = e.clientY;
       el.setPointerCapture(e.pointerId);
     };
@@ -220,10 +241,19 @@ export function Gallery() {
         travel((touchY - e.clientY) * 7);
         touchY = e.clientY;
         drift(-dx * 1.4, 0);
+      } else if (inPrologue() && Math.abs(e.clientX - down.x) > Math.abs(e.clientY - down.y)) {
+        spun = true;
+        spin(dx * 0.16);
       } else drift(-dx * 1.6, -dy * 1.6);
     };
     const onUp = () => {
-      if (down && !down.moved && down.id && get(down.id) && !down.id.startsWith('__')) {
+      if (spun) snap();
+      spun = false;
+      const ri = down && !down.moved ? down.ring : null;
+      if (ri !== null) {
+        moved();
+        choose(ri);
+      } else if (down && !down.moved && down.id && get(down.id) && !down.id.startsWith('__')) {
         moved();
         open(down.id);
       }
@@ -250,14 +280,7 @@ export function Gallery() {
       <Dust />
       <div className="g-view">
         <div className="g-world" ref={world}>
-          {(
-            <div className="g-hero" ref={(el) => reg('__hero', el)} style={{ transform: `translate3d(-50%, -50%, ${-HERO_Z}px)` }}>
-              <small>幽玄 &nbsp;·&nbsp; an atlas of visual culture</small>
-              <h1>Yūgen</h1>
-              <p>A taxonomy of design in seven chapters — {list.length - pillars.length - 1} movements, aesthetics, techniques and letterforms, from the woodcut to the shader.</p>
-              <span className="g-hero-cue">Scroll to travel</span>
-            </div>
-          )}
+          <Carousel />
           {shown.map((it) => (it.kind === 'card' ? <Card key={it.id} it={it} reg={reg} /> : <Title key={it.id} it={it} reg={reg} />))}
         </div>
       </div>

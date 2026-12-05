@@ -59,6 +59,29 @@ kbd { font: 500 10px var(--mono); padding: 2px 6px; border: 1px solid var(--line
 .g-pillar h2 { margin: 20px 0 0; font: 800 200px/0.84 var(--display); letter-spacing: -.055em; color: var(--ink); }
 .g-pillar p { margin: 46px auto 0; max-width: 760px; font: 400 26px/1.45 var(--sans); color: var(--ink-2); }
 .g-domain { width: 1300px; }
+/* prologue carousel: the seven pillars on a ring */
+.rg, .rg-extras { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.rg-panel { position: absolute; left: 0; top: 0; backface-visibility: hidden; border-radius: 6px; overflow: hidden; background: #121212; cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(236, 231, 223, .07), 0 60px 140px rgba(0, 0, 0, .85); transition: box-shadow .6s var(--ease); }
+.rg-panel.front { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), 0 0 140px color-mix(in srgb, var(--c) 16%, transparent), 0 60px 140px rgba(0, 0, 0, .85); }
+.rg-cover { position: absolute; left: 0; right: 0; top: 0; height: 380px; overflow: hidden; }
+.rg-cover > * { transition: transform 1.2s var(--ease); }
+.rg-panel:hover .rg-cover > * { transform: scale(1.05); }
+.rg-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 45%, #121212); pointer-events: none; }
+.rg-text { position: absolute; left: 30px; right: 30px; top: 360px; }
+.rg-text b { display: block; font: 500 15px var(--mono); letter-spacing: .4em; color: var(--c); }
+.rg-text h2 { margin: 10px 0 8px; font: 700 48px/0.95 var(--display); letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
+.rg-text small { font: 400 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+.rg-strip { position: absolute; left: 30px; right: 30px; bottom: 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rg-strip > div { position: relative; height: 96px; border-radius: 3px; overflow: hidden; background: var(--bg-2); }
+.rg-word { position: absolute; left: 0; top: 0; font: 800 1200px/0.8 var(--display); letter-spacing: -.07em; color: rgba(236, 231, 223, .045); white-space: nowrap; pointer-events: none; }
+.rg-kicker { position: absolute; left: 0; top: 0; font: 500 17px var(--mono); letter-spacing: .3em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.rg-cap { position: absolute; left: 0; top: 0; width: 980px; text-align: center; pointer-events: none; }
+.rg-cap p { margin: 0 0 18px; font: 400 27px/1.45 var(--sans); color: var(--ink-2); text-wrap: balance; animation: rg-in .7s var(--ease) both; }
+.rg-cap span { font: 500 14px var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-3); }
+.rg-cap b { color: var(--c); font-weight: 500; }
+@keyframes rg-in { from { opacity: 0; transform: translateY(10px); } }
+
 .g-domain small { font: 500 13px var(--mono); letter-spacing: .3em; text-transform: uppercase; color: var(--c); }
 .g-domain h3 { margin: 18px 0 8px; font: 700 120px/0.9 var(--display); letter-spacing: -.045em; color: var(--ink); }
 .g-domain span { font: 400 14px var(--mono); color: var(--ink-3); letter-spacing: .14em; }
@@ -97,6 +120,7 @@ kbd { font: 500 10px var(--mono); padding: 2px 6px; border: 1px solid var(--line
 .ch-rail button.on b, .ch-rail button:hover b { color: var(--c); }
 .ch-rail button.on span { opacity: 1; transform: none; color: var(--ink); }
 .ch-rail button:hover span { opacity: 1; color: var(--c); }
+.ch-rail.pro:not(:hover) button.on span { opacity: 0; transform: translateX(-6px); }
 
 .ch-loc { position: fixed; left: 30px; bottom: 28px; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 40vw; }
 .ch-loc small { font: 500 10px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3); }

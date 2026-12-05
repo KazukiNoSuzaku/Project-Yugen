@@ -1,4 +1,5 @@
-import { get, isCard } from '../data/graph';
+import { get, isCard, pillars } from '../data/graph';
+import { setFront } from './ring';
 import { useStore } from '../store';
 import { flyTo, jump } from './camera';
 import { START_Z, standpoint } from './space';
@@ -30,6 +31,8 @@ export function open(id: string, opts: { instant?: boolean } = {}) {
 export function goTo(id: string, opts: { instant?: boolean } = {}) {
   const st = useStore.getState();
   const sp = standpoint(id);
+  const pi = pillars.findIndex((p) => p.id === id);
+  if (pi >= 0) setFront(pi); // the carousel turns to the chapter being entered
   st.setPage(null);
   if (st.view !== 'gallery') st.setView('gallery');
   writeHash(id === 'yugen' ? null : id);

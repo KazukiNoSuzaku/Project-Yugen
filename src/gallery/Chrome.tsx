@@ -4,6 +4,8 @@ import { useStore, type View } from '../store';
 import { cam, subscribe } from './camera';
 import { goTo, home } from './nav';
 import { chapterZ, END_Z, items, locate, START_Z } from './space';
+import { choose } from './Carousel';
+import { inPrologue, onFront } from './ring';
 
 const VIEWS: [View, string][] = [
   ['gallery', 'Gallery'],
@@ -19,12 +21,16 @@ export function Chrome() {
   const setView = useStore((s) => s.setView);
   const setSearch = useStore((s) => s.setSearch);
   const [loc, setLoc] = useState<{ pillar: string | null; domain: string | null }>({ pillar: null, domain: null });
+  const [pro, setPro] = useState(true);
+  const [front, setFront] = useState(0);
   const fill = useRef<HTMLDivElement>(null);
+  useEffect(() => onFront(setFront), []);
   const count = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     let key = '';
     return subscribe(() => {
+      setPro(inPrologue());
       const l = locate(cam.z);
       const k = `${l.pillar}|${l.domain}`;
       if (k !== key) {
@@ -63,12 +69,12 @@ export function Chrome() {
 
       {inGallery && !page && (
         <>
-          <nav className="ch-rail" data-ui>
+          <nav className={`ch-rail${pro ? ' pro' : ''}`} data-ui>
             <div className="ch-line"><div ref={fill} /></div>
-            {pillars.map((pl) => {
-              const on = loc.pillar === pl.id;
+            {pillars.map((pl, i) => {
+              const on = pro ? i === front : loc.pillar === pl.id;
               return (
-                <button key={pl.id} className={on ? 'on' : ''} style={{ ['--c' as string]: PILLAR_META[pl.id].soft }} onClick={() => goTo(pl.id)} title={pl.name}>
+                <button key={pl.id} className={on ? 'on' : ''} style={{ ['--c' as string]: PILLAR_META[pl.id].soft }} onClick={() => (pro ? choose(i) : goTo(pl.id))} title={pl.name}>
                   <b>{PILLAR_META[pl.id].numeral}</b>
                   <span>{pl.name}</span>
                 </button>
@@ -99,10 +105,21 @@ export function Chrome() {
           </div>
 
           <div className={`ch-hint${moved ? ' gone' : ''}`}>
-            <span><kbd>scroll</kbd> travel</span>
-            <span><kbd>drag</kbd> drift</span>
-            <span><kbd>click</kbd> open a work</span>
-            <span><kbd>← →</kbd> step</span>
+            {pro ? (
+              <>
+                <span><kbd>scroll</kbd> turn</span>
+                <span><kbd>drag</kbd> spin</span>
+                <span><kbd>click</kbd> enter a chapter</span>
+                <span><kbd>↓</kbd> walk in</span>
+              </>
+            ) : (
+              <>
+                <span><kbd>scroll</kbd> travel</span>
+                <span><kbd>drag</kbd> drift</span>
+                <span><kbd>click</kbd> open a work</span>
+                <span><kbd>← →</kbd> step</span>
+              </>
+            )}
           </div>
         </>
       )}
