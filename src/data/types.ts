@@ -26,11 +26,4 @@ export interface TaxNode extends RawNode {
   depth: number;
   pillar: string;
   children: string[];
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  /** angle from root, radians */
-  angle: number;
-  leafCount: number;
 }

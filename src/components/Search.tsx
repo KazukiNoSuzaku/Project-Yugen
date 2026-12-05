@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { colorOf, formatEra, pathTo, pillars, searchIndex, tierLabel } from '../data/graph';
-import { focus } from '../engine/navigate';
+import { softOf, formatEra, pathTo, pillars, searchIndex, tierLabel } from '../data/graph';
+import { open as focus } from '../gallery/nav';
 import { hasSpecimen } from '../specimens/Specimens';
 import { useStore } from '../store';
 
@@ -82,7 +82,7 @@ export function Search() {
               onClick={() => go(n.id)}
               ref={(el) => { if (k === i && el) el.scrollIntoView({ block: 'nearest' }); }}
             >
-              <i style={{ background: colorOf(n.id) }} />
+              <i style={{ background: softOf(n.id) }} />
               <span className="sr-name">{n.name}</span>
               <span className="sr-path">{pathTo(n.id).slice(1, -1).map((p) => p.name).join(' › ')}</span>
               <span className="sr-tier">

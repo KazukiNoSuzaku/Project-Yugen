@@ -6,3 +6,9 @@
  *   'swiss-style': ['/media/swiss-style/poster-01.jpg', '/media/swiss-style/poster-02.jpg'],
  */
 export const MEDIA: Record<string, string[]> = {};
+
+/**
+ * Optional full-bleed backdrop behind the landing card (e.g. '/media/landing.jpg').
+ * Leave null to use a drifting wall of the atlas's own specimens.
+ */
+export const LANDING_BG: string | null = null;

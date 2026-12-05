@@ -1,6 +1,5 @@
 import { NODES } from './taxonomy';
 import type { RelType, TaxNode } from './types';
-import { computeLayout, sizeNode } from '../engine/layout';
 
 export const ROOT = 'yugen';
 
@@ -18,7 +17,7 @@ export const nodes = new Map<string, TaxNode>();
 
 for (const raw of NODES) {
   if (nodes.has(raw.id)) console.warn('[yugen] duplicate id', raw.id);
-  nodes.set(raw.id, { ...raw, depth: 0, pillar: '', children: [], x: 0, y: 0, w: 0, h: 0, angle: 0, leafCount: 0 });
+  nodes.set(raw.id, { ...raw, depth: 0, pillar: '', children: [] });
 }
 for (const n of nodes.values()) {
   if (n.parent) {
@@ -31,11 +30,9 @@ const assign = (id: string, depth: number, pillar: string) => {
   const n = nodes.get(id)!;
   n.depth = depth;
   n.pillar = depth === 1 ? id : pillar;
-  sizeNode(n);
   n.children.forEach((c) => assign(c, depth + 1, n.pillar));
 };
 assign(ROOT, 0, '');
-computeLayout(nodes, ROOT);
 
 export const list = [...nodes.values()];
 export const get = (id: string) => nodes.get(id);
@@ -79,35 +76,6 @@ export function descendants(id: string): TaxNode[] {
   walk(id);
   return out;
 }
-
-export function bounds(ns: TaxNode[]) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const n of ns) {
-    x0 = Math.min(x0, n.x - n.w / 2);
-    y0 = Math.min(y0, n.y - n.h / 2);
-    x1 = Math.max(x1, n.x + n.w / 2);
-    y1 = Math.max(y1, n.y + n.h / 2);
-  }
-  return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
-}
-
-export const worldBounds = bounds(list);
-/** Frame for the overview: title + the seven formations. */
-export const overviewBounds = (() => {
-  // leave room for the captions that hang below each formation
-  const b = bounds([nodes.get(ROOT)!, ...pillars]);
-  const y1 = b.y1 + 2200;
-  return { ...b, y1, cy: (b.y0 + y1) / 2, h: y1 - b.y0 };
-})();
-
-/** Pillar nebula descriptors for the background shader. */
-export const nebulae = pillars.map((p) => {
-  const ds = descendants(p.id);
-  const cx = ds.reduce((s, n) => s + n.x, 0) / ds.length;
-  const cy = ds.reduce((s, n) => s + n.y, 0) / ds.length;
-  const spread = Math.sqrt(ds.reduce((s, n) => s + (n.x - cx) ** 2 + (n.y - cy) ** 2, 0) / ds.length);
-  return { id: p.id, x: (cx + p.x) / 2, y: (cy + p.y) / 2, r: Math.max(spread * 1.4, 4500), color: PILLAR_META[p.id].soft };
-});
 
 /** Relations, both directions. */
 export const REL_LABEL: Record<RelType, [string, string]> = {
@@ -157,10 +125,5 @@ export const searchIndex = list.map((n) => ({
   body: (n.summary ?? '').toLowerCase(),
 }));
 
-/** Region the camera may roam: everything, with a little breathing room. */
-export const roamBounds = (() => {
-  const m = 2500;
-  const x0 = Math.min(worldBounds.x0, overviewBounds.x0) - m, y0 = Math.min(worldBounds.y0, overviewBounds.y0) - m;
-  const x1 = Math.max(worldBounds.x1, overviewBounds.x1) + m, y1 = Math.max(worldBounds.y1, overviewBounds.y1) + m;
-  return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
-})();
+/** A node is shown as an image card when it is a style (depth ≥ 3) or a domain without children. */
+export const isCard = (n: TaxNode) => n.depth >= 3 || (n.depth === 2 && n.children.length === 0);

@@ -1,93 +1,95 @@
 import { useEffect } from 'react';
-import { get, overviewBounds } from './data/graph';
-import { camera, invalidate, viewport, zoomAt } from './engine/camera';
-import { closePanel, focus, overview, step } from './engine/navigate';
-import { useStore } from './store';
-import { Canvas } from './components/Canvas';
-import { DetailPanel } from './components/DetailPanel';
-import { HUD } from './components/HUD';
+import { get } from './data/graph';
 import { IndexView } from './components/IndexView';
 import { Search } from './components/Search';
-import { Carousel } from './components/Carousel';
 import { TimelineView } from './components/TimelineView';
+import { cam, flyTo, travel } from './gallery/camera';
+import { Chrome } from './gallery/Chrome';
+import { Gallery } from './gallery/Gallery';
+import { closePage, open } from './gallery/nav';
+import { Page } from './gallery/Page';
+import { items, START_Z, standpoint } from './gallery/space';
+import { useStore } from './store';
+
+const seq = items.filter((i) => i.kind === 'card');
+
+/** The work just ahead of the camera, for keyboard stepping. */
+function stepWork(dir: 1 | -1) {
+  let i = seq.findIndex((c) => c.z > cam.z + 600);
+  if (i < 0) i = seq.length;
+  const j = Math.min(seq.length - 1, Math.max(0, i + (dir > 0 ? 0 : -2)));
+  const sp = standpoint(seq[j].id);
+  if (sp) flyTo(sp);
+}
 
 export default function App() {
   const view = useStore((s) => s.view);
 
-  // intro: start close, settle back to the whole atlas, then honour a deep link
+  // deep links; otherwise a slow push-in to the title
   useEffect(() => {
-    const z = Math.min(viewport.w / overviewBounds.w, viewport.h / overviewBounds.h);
-    camera.x = overviewBounds.cx;
-    camera.y = overviewBounds.cy;
-    camera.z = z * 1.7; // begin close, settle back to the whole atlas
-    invalidate();
-    const id = location.hash.replace(/^#\/?/, '');
-    const t = setTimeout(() => (id && get(id) ? focus(id) : overview()), 250);
+    const fromHash = () => location.hash.replace(/^#\/?/, '');
+    const id = fromHash();
+    if (id && get(id)) open(id, { instant: true });
+    else flyTo({ x: 0, y: 0, z: START_Z });
     const onHash = () => {
-      const h = location.hash.replace(/^#\/?/, '');
-      if (h && get(h) && h !== useStore.getState().selected) focus(h);
+      const h = fromHash();
+      if (h && get(h) && h !== useStore.getState().page) open(h, { instant: true });
     };
-    window.addEventListener('hashchange', onHash);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener('hashchange', onHash);
-    };
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const st = useStore.getState();
-      const typing = (e.target as HTMLElement)?.closest?.('input, textarea');
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        st.setSearch(!st.searchOpen);
-        return;
+        return st.setSearch(!st.searchOpen);
       }
-      if (typing || st.searchOpen || st.zoomId) return;
+      if ((e.target as HTMLElement)?.closest?.('input, textarea') || st.searchOpen) return;
       if (e.key === '/') {
         e.preventDefault();
-        st.setSearch(true);
-        return;
+        return st.setSearch(true);
       }
       if (e.key === 'Escape') {
-        if (st.view !== 'canvas') st.setView('canvas');
-        else if (st.selected) {
-          const n = get(st.selected);
-          if (n?.parent && n.depth > 1) focus(n.parent);
-          else closePanel();
-        }
+        if (st.page) return closePage();
+        if (st.view !== 'gallery') return st.setView('gallery');
         return;
       }
-      if (e.key.toLowerCase() === 'i') return st.setView(st.view === 'index' ? 'canvas' : 'index');
-      if (e.key.toLowerCase() === 't') return st.setView(st.view === 'timeline' ? 'canvas' : 'timeline');
-      if (e.key.toLowerCase() === 'a') return st.setView('canvas');
-      if (st.view !== 'canvas') return;
-      st.markInteracted();
-      const cx = (viewport.w - viewport.insetRight) / 2, cy = viewport.h / 2;
+      if (st.page) {
+        const btn = (sel: string) => document.querySelector<HTMLButtonElement>(sel);
+        if (e.key === 'ArrowLeft') btn('.pg-act button:nth-child(1)')?.click();
+        if (e.key === 'ArrowRight') btn('.pg-act button:nth-child(2)')?.click();
+        return;
+      }
+      if (st.view !== 'gallery') return;
+      st.markMoved();
       switch (e.key) {
-        case 'ArrowRight': e.preventDefault(); return step('next');
-        case 'ArrowLeft': e.preventDefault(); return step('prev');
-        case 'ArrowDown': e.preventDefault(); return step('down');
-        case 'ArrowUp': e.preventDefault(); return step('up');
-        case 'Enter': return st.selected && get(st.selected)?.children[0] && step('down');
-        case ' ': e.preventDefault(); return st.selected && st.setZoom(st.selected);
-        case '0': case 'h': return overview();
-        case '+': case '=': return zoomAt(cx, cy, 1.6);
-        case '-': case '_': return zoomAt(cx, cy, 1 / 1.6);
+        case 'ArrowDown': case 'PageDown': case ' ': e.preventDefault(); return travel(e.key === 'ArrowDown' ? 500 : 1400);
+        case 'ArrowUp': case 'PageUp': e.preventDefault(); return travel(e.key === 'ArrowUp' ? -500 : -1400);
+        case 'ArrowRight': e.preventDefault(); return stepWork(1);
+        case 'ArrowLeft': e.preventDefault(); return stepWork(-1);
+        case 'Enter': {
+          const h = st.hovered ?? seq.find((c) => c.z > cam.z + 200)?.id;
+          if (h) open(h);
+          return;
+        }
+        case 'i': return st.setView('index');
+        case 't': return st.setView('timeline');
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
   }, []);
 
   return (
     <>
-      <Canvas />
-      <HUD />
-      <DetailPanel />
+      <Gallery />
+      <div className="grain" />
+      <Page />
       {view === 'index' && <IndexView />}
       {view === 'timeline' && <TimelineView />}
-      <Carousel />
+      <Chrome />
       <Search />
     </>
   );

@@ -1,0 +1,268 @@
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { formatEra, get, list, PILLAR_META, pillars, tierLabel } from '../data/graph';
+import { MEDIA } from '../data/media';
+import type { TaxNode } from '../data/types';
+import { Specimen, hasSpecimen } from '../specimens/Specimens';
+import { useStore } from '../store';
+import { cam, drift, look, subscribe, travel } from './camera';
+import { open } from './nav';
+import { HERO_Z, items, locate, type Item } from './space';
+
+const NEAR = -400, FAR = 7600;
+const zOf = new Map(items.map((it) => [it.id, it.z]));
+const titles = new Set(['__hero', ...items.filter((i) => i.kind !== 'card').map((i) => i.id)]);
+const sm = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** opacity and fog for an object `d` units ahead of the camera */
+const fade = (d: number) => sm(-160, 260, d) * (1 - sm(4600, FAR, d));
+const fogOf = (d: number) => sm(900, 6200, d) * 0.9;
+/** titles live in a short band so chapters never stack */
+const fadeTitle = (d: number) => sm(-120, 320, d) * (1 - sm(1700, 3000, d));
+
+/** first index whose z ≥ v (items are sorted by z) */
+function lower(v: number) {
+  let lo = 0, hi = items.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (items[m].z < v) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+
+/** A work without a live specimen: its name set as an image. */
+export function TypeCover({ n }: { n: TaxNode }) {
+  const pal = (n.palette ?? []).filter((c) => /^#[0-9a-f]{6}$/i.test(c));
+  const s = PILLAR_META[n.pillar]?.soft ?? '#cfc8bd';
+  const bg = pal.length >= 2
+    ? `radial-gradient(80% 90% at 15% 10%, ${pal[0]}, transparent 70%), radial-gradient(70% 80% at 95% 95%, ${pal[1]}, transparent 70%), ${pal[2] ?? '#141414'}`
+    : `radial-gradient(90% 90% at 20% 0%, ${s}55, transparent 70%), #131313`;
+  return (
+    <div className="tcv" style={{ background: bg }}>
+      <b style={{ fontFamily: n.face ? `'${n.face}', serif` : undefined }}>{n.name}</b>
+      <small>{n.era ? formatEra(n) : tierLabel(n)}</small>
+    </div>
+  );
+}
+
+export function Visual({ id, w, h }: { id: string; w: number; h: number }) {
+  const n = get(id)!;
+  const m = MEDIA[id]?.[0];
+  if (m) return <img className="vis-img" src={m} alt="" draggable={false} />;
+  if (hasSpecimen(id)) return <Specimen id={id} width={w} height={h} />;
+  return <TypeCover n={n} />;
+}
+
+const Card = memo(function Card({ it, reg }: { it: Extract<Item, { kind: 'card' }>; reg: (id: string, el: HTMLElement | null) => void }) {
+  const n = get(it.id)!;
+  return (
+    <div
+      ref={(el) => reg(it.id, el)}
+      className={`g-card${it.depth >= 4 ? ' deep' : ''}`}
+      data-id={it.id}
+      style={{ width: it.w, height: it.h, transform: `translate3d(${it.x - it.w / 2}px, ${it.y - it.h / 2}px, ${-it.z}px) rotate(${it.tilt}deg)`, ['--c' as string]: PILLAR_META[n.pillar]?.soft } as CSSProperties}
+    >
+      <div className="g-img">
+        <Visual id={it.id} w={it.w} h={it.h} />
+        <i className="g-fog" />
+      </div>
+      <div className="g-cap">
+        <span>{n.name}</span>
+        <small>{n.era ? formatEra(n) : tierLabel(n)}</small>
+      </div>
+    </div>
+  );
+});
+
+function Title({ it, reg }: { it: Exclude<Item, { kind: 'card' }>; reg: (id: string, el: HTMLElement | null) => void }) {
+  const n = get(it.id)!;
+  const meta = PILLAR_META[n.pillar];
+  if (it.kind === 'pillar')
+    return (
+      <div ref={(el) => reg(it.id, el)} className="g-title g-pillar" style={{ transform: `translate3d(-50%, -50%, ${-it.z}px)`, ['--c' as string]: meta?.soft } as CSSProperties}>
+        <b>{meta?.numeral}</b>
+        <h2>{n.name}</h2>
+        {n.summary && <p>{n.summary}</p>}
+      </div>
+    );
+  return (
+    <div ref={(el) => reg(it.id, el)} className="g-title g-domain" style={{ transform: `translate3d(-50%, -50%, ${-it.z}px)`, ['--c' as string]: meta?.soft } as CSSProperties}>
+      <small>{meta?.numeral} · {get(n.pillar)?.name}</small>
+      <h3>{n.name}</h3>
+      {n.era && <span>{formatEra(n)}</span>}
+    </div>
+  );
+}
+
+/** Drifting motes: the corridor's sense of speed. */
+function Dust() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current!;
+    const ctx = c.getContext('2d')!;
+    const P = Array.from({ length: 260 }, (_, i) => ({ x: (Math.sin(i * 12.9898) * 43758.5453 % 1) * 5000 - 2500, y: (Math.sin(i * 78.233) * 12543.31 % 1) * 3000 - 1500, z: (i / 260) * 6000 }));
+    return subscribe(() => {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const W = innerWidth, H = innerHeight;
+      if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#ece7df';
+      for (const p of P) {
+        const d = ((p.z - cam.z) % 6000 + 6000) % 6000 + 40;
+        const f = 1000 / d;
+        const sx = W / 2 + (p.x - cam.x) * f, sy = H / 2 + (p.y - cam.y) * f;
+        if (sx < -10 || sx > W + 10 || sy < -10 || sy > H + 10) continue;
+        ctx.globalAlpha = Math.min(0.55, f * 0.5) * sm(0, 600, d);
+        const r = Math.max(0.5, Math.min(2.2, f * 1.2));
+        ctx.fillRect(sx, sy, r, r);
+      }
+      ctx.globalAlpha = 1;
+    });
+  }, []);
+  return <canvas className="g-dust" ref={ref} />;
+}
+
+export function Gallery() {
+  const stage = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  const els = useRef(new Map<string, HTMLElement>());
+  const [win, setWin] = useState<[number, number]>([0, 0]);
+  const page = useStore((s) => s.page);
+  const view = useStore((s) => s.view);
+  const active = view === 'gallery' && !page;
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  const reg = (id: string, el: HTMLElement | null) => {
+    if (el) els.current.set(id, el);
+    else els.current.delete(id);
+  };
+
+  // camera → world transform, culling window, fog
+  useEffect(() => {
+    let prev = '';
+    let chapter = '';
+    const last = new Map<string, number>();
+    return subscribe(() => {
+      const w = world.current!;
+      w.style.transform = `rotateX(${(-cam.my * 2.2).toFixed(3)}deg) rotateY(${(cam.mx * 3.2).toFixed(3)}deg) translate3d(${-cam.x}px, ${-cam.y}px, ${cam.z}px)`;
+      const a = lower(cam.z + NEAR), b = lower(cam.z + FAR);
+      const key = `${a}:${b}`;
+      if (key !== prev) {
+        prev = key;
+        setWin([a, b]);
+      }
+      for (const [id, el] of els.current) {
+        const z = id === '__hero' ? HERO_Z : zOf.get(id) ?? 0;
+        const d = z - cam.z;
+        const o = Math.round((titles.has(id) ? fadeTitle(d) : fade(d)) * 100) / 100;
+        const f = Math.round(fogOf(d) * 50) / 50;
+        const sig = o * 1000 + f;
+        if (last.get(id) === sig) continue;
+        last.set(id, sig);
+        el.style.opacity = String(o);
+        el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+        el.style.setProperty('--f', String(f));
+      }
+      const { pillar } = locate(cam.z);
+      const ch = pillar ?? '';
+      if (ch !== chapter) {
+        chapter = ch;
+        stage.current!.style.setProperty('--glow', ch ? PILLAR_META[ch].soft : '#cfc8bd');
+      }
+    });
+  }, []);
+
+  // input
+  useEffect(() => {
+    const el = stage.current!;
+    let down: { x: number; y: number; id: string | null; moved: boolean } | null = null;
+    let touchY: number | null = null;
+    let hov: string | null = null;
+    const moved = () => useStore.getState().markMoved();
+    const idAt = (t: EventTarget | null) => ((t as HTMLElement)?.closest?.('[data-id]') as HTMLElement | null)?.dataset.id ?? null;
+
+    const onWheel = (e: WheelEvent) => {
+      if (!activeRef.current) return;
+      e.preventDefault();
+      moved();
+      const k = e.deltaMode === 1 ? 16 : 1;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.8) drift(e.deltaX * k * 1.2, 0);
+      else travel(e.deltaY * k * 2.6);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!activeRef.current || e.button !== 0) return;
+      down = { x: e.clientX, y: e.clientY, id: idAt(e.target), moved: false };
+      if (e.pointerType === 'touch') touchY = e.clientY;
+      el.setPointerCapture(e.pointerId);
+    };
+    const onMove = (e: PointerEvent) => {
+      look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+      if (!down) {
+        const id = activeRef.current ? idAt(e.target) : null;
+        if (id !== hov) {
+          if (hov) els.current.get(hov)?.classList.remove('on');
+          hov = id;
+          if (id) els.current.get(id)?.classList.add('on');
+          useStore.getState().hover(id);
+          el.style.cursor = id ? 'pointer' : '';
+        }
+        return;
+      }
+      const dx = e.movementX, dy = e.movementY;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true;
+      if (!down.moved) return;
+      moved();
+      if (e.pointerType === 'touch' && touchY !== null) {
+        travel((touchY - e.clientY) * 7);
+        touchY = e.clientY;
+        drift(-dx * 1.4, 0);
+      } else drift(-dx * 1.6, -dy * 1.6);
+    };
+    const onUp = () => {
+      if (down && !down.moved && down.id && get(down.id) && !down.id.startsWith('__')) {
+        moved();
+        open(down.id);
+      }
+      down = null;
+      touchY = null;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, []);
+
+  const shown = items.slice(win[0], win[1]);
+
+  return (
+    <div className={`g-stage${active ? '' : ' dim'}`} ref={stage}>
+      <div className="g-glow" />
+      <Dust />
+      <div className="g-view">
+        <div className="g-world" ref={world}>
+          {(
+            <div className="g-hero" ref={(el) => reg('__hero', el)} style={{ transform: `translate3d(-50%, -50%, ${-HERO_Z}px)` }}>
+              <small>幽玄 &nbsp;·&nbsp; an atlas of visual culture</small>
+              <h1>Yūgen</h1>
+              <p>A taxonomy of design in seven chapters — {list.length - pillars.length - 1} movements, aesthetics, techniques and letterforms, from the woodcut to the shader.</p>
+              <span className="g-hero-cue">Scroll to travel</span>
+            </div>
+          )}
+          {shown.map((it) => (it.kind === 'card' ? <Card key={it.id} it={it} reg={reg} /> : <Title key={it.id} it={it} reg={reg} />))}
+        </div>
+      </div>
+      <div className="g-vignette" />
+    </div>
+  );
+}
+

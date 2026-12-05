@@ -1,33 +1,31 @@
 import { create } from 'zustand';
 
-export type View = 'canvas' | 'index' | 'timeline';
+export type View = 'gallery' | 'index' | 'timeline';
 
 interface State {
-  selected: string | null;
-  hovered: string | null;
   view: View;
+  /** entry page open over the gallery */
+  page: string | null;
+  hovered: string | null;
   searchOpen: boolean;
-  interacted: boolean;
-  zoomId: string | null;
-  setZoom: (id: string | null) => void;
-  select: (id: string | null) => void;
-  hover: (id: string | null) => void;
+  /** the visitor has started travelling (hides the intro hint) */
+  moved: boolean;
   setView: (v: View) => void;
+  setPage: (id: string | null) => void;
+  hover: (id: string | null) => void;
   setSearch: (o: boolean) => void;
-  markInteracted: () => void;
+  markMoved: () => void;
 }
 
 export const useStore = create<State>((set) => ({
-  selected: null,
+  view: 'gallery',
+  page: null,
   hovered: null,
-  view: 'canvas',
   searchOpen: false,
-  interacted: false,
-  zoomId: null,
-  setZoom: (zoomId) => set({ zoomId }),
-  select: (id) => set({ selected: id }),
-  hover: (id) => set({ hovered: id }),
+  moved: false,
   setView: (view) => set({ view }),
+  setPage: (page) => set({ page }),
+  hover: (hovered) => set({ hovered }),
   setSearch: (searchOpen) => set({ searchOpen }),
-  markInteracted: () => set({ interacted: true }),
+  markMoved: () => set({ moved: true }),
 }));

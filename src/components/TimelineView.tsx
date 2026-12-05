@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { colorOf, descendants, formatEra, PILLAR_META, pillars } from '../data/graph';
+import { softOf, descendants, formatEra, PILLAR_META, pillars } from '../data/graph';
 import type { TaxNode } from '../data/types';
-import { focus } from '../engine/navigate';
+import { open as focus } from '../gallery/nav';
 
 const NOW = 2026;
 const WIDTH = 3000;
@@ -62,7 +62,7 @@ export function TimelineView() {
             ))}
           </div>
           {rows.map(({ p, placed, lanes }) => (
-            <div key={p.id} className="tl-row" style={{ height: lanes * LANE + 28, ['--c' as string]: PILLAR_META[p.id].color }}>
+            <div key={p.id} className="tl-row" style={{ height: lanes * LANE + 28, ['--c' as string]: PILLAR_META[p.id].soft }}>
               <div className="tl-label">
                 <b>{PILLAR_META[p.id].numeral}</b>
                 {p.name}
@@ -71,7 +71,7 @@ export function TimelineView() {
                 <button
                   key={n.id}
                   className={`tl-bar d${Math.min(n.depth, 5)}`}
-                  style={{ left: x0 + 180, top: lane * LANE + 14, ['--w' as string]: `${x1 - x0}px`, ['--cc' as string]: colorOf(n.id) }}
+                  style={{ left: x0 + 180, top: lane * LANE + 14, ['--w' as string]: `${x1 - x0}px`, ['--cc' as string]: softOf(n.id) }}
                   title={`${n.name} · ${formatEra(n)}`}
                   onClick={() => focus(n.id)}
                 >
