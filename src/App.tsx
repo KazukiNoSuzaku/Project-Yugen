@@ -8,7 +8,8 @@ import { Chrome } from './gallery/Chrome';
 import { Gallery } from './gallery/Gallery';
 import { atEnd, closePage, isWarping, open, pushOn } from './gallery/nav';
 import { Page } from './gallery/Page';
-import { items, START_Z, standpoint } from './gallery/space';
+import { Landing } from './gallery/Landing';
+import { items, standpoint } from './gallery/space';
 import { useStore } from './store';
 import { choose } from './gallery/Carousel';
 import { frontIndex, inPrologue, turn } from './gallery/ring';
@@ -26,13 +27,17 @@ function stepWork(dir: 1 | -1) {
 
 export default function App() {
   const view = useStore((s) => s.view);
+  const entered = useStore((s) => s.entered);
 
   // deep links; otherwise a slow push-in to the title
   useEffect(() => {
     const fromHash = () => location.hash.replace(/^#\/?/, '');
     const id = fromHash();
-    if (id && get(id)) open(id, { instant: true });
-    else flyTo({ x: 0, y: 0, z: START_Z });
+    // a deep link skips the landing
+    if (id && get(id)) {
+      useStore.getState().enter();
+      open(id, { instant: true });
+    }
     const onHash = () => {
       const h = fromHash();
       if (h && get(h) && h !== useStore.getState().page) open(h, { instant: true });
@@ -102,8 +107,9 @@ export default function App() {
       <Page />
       {view === 'index' && <IndexView />}
       {view === 'timeline' && <TimelineView />}
-      <Chrome />
+      {entered && <Chrome />}
       <Search />
+      {!entered && <Landing />}
     </>
   );
 }

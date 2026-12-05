@@ -135,7 +135,8 @@ export function Gallery() {
   const [win, setWin] = useState<[number, number]>([0, 0]);
   const page = useStore((s) => s.page);
   const view = useStore((s) => s.view);
-  const active = view === 'gallery' && !page;
+  const entered = useStore((s) => s.entered);
+  const active = view === 'gallery' && !page && entered;
   const activeRef = useRef(active);
   activeRef.current = active;
 

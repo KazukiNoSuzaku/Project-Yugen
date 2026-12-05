@@ -1,4 +1,5 @@
 import { pillars } from '../data/graph';
+import { useStore } from '../store';
 import { cam, subscribe } from './camera';
 
 /**
@@ -70,5 +71,5 @@ subscribe(() => {
   prev = now;
   ring.rot += (ring.target - ring.rot) * (1 - Math.exp(-dt / 170));
   // the carousel turns on its own while nobody is touching it
-  if (inPrologue() && now - lastInput > 7000 && now - lastStep > 4200 && document.visibilityState === 'visible') turn(1);
+  if (useStore.getState().entered && inPrologue() && now - lastInput > 7000 && now - lastStep > 4200 && document.visibilityState === 'visible') turn(1);
 });
